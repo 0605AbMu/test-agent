@@ -28,11 +28,16 @@ jobs:
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
 
+      - name: API key ni Config.cs ga joylashtirish
+        shell: pwsh
+        run: |
+          $file = "src/Config.cs"
+          $content = Get-Content $file -Raw
+          $content = $content -replace "GEMINI_API_KEY_PLACEHOLDER", "${{ secrets.GEMINI_API_KEY }}"
+          Set-Content $file $content -NoNewline
+
       - name: Paketlarni tiklash
         run: dotnet restore ${{ env.PROJECT_FILE }}
-
-      - name: Loyihani build qilish
-        run: dotnet build ${{ env.PROJECT_FILE }} -c Release --no-restore
 
       - name: Windows uchun publish qilish (single .exe)
         run: >
@@ -69,6 +74,14 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: API key ni Config.cs ga joylashtirish
+        shell: pwsh
+        run: |
+          $file = "src/Config.cs"
+          $content = Get-Content $file -Raw
+          $content = $content -replace "GEMINI_API_KEY_PLACEHOLDER", "${{ secrets.GEMINI_API_KEY }}"
+          Set-Content $file $content -NoNewline
 
       - name: Paketlarni tiklash
         run: dotnet restore ${{ env.PROJECT_FILE }}

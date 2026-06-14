@@ -2,9 +2,8 @@ namespace TestAgent;
 
 public static class Config
 {
-    // Google AI Studio API key (https://aistudio.google.com/app/apikey)
-    // Env var dan oladi: GEMINI_API_KEY, yoki bu yerga to'g'ridan-to'g'ri yozing
-    public static string GeminiApiKey = Environment.GetEnvironmentVariable("GEMINI_API_KEY") ?? "";
+    // Google AI Studio API key — CI build paytida avtomatik to'ldiriladi
+    public static string GeminiApiKey = "GEMINI_API_KEY_PLACEHOLDER";
 
     // Ixtiyoriy — Chrome yo'li (bo'sh qolsa avtomatik topiladi)
     public const string ChromePath = "";
