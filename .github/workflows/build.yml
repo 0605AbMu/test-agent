@@ -1,0 +1,104 @@
+name: Build & Publish (Windows)
+
+on:
+  push:
+    branches: [ main, master ]
+    tags:
+      - 'v*'
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+env:
+  DOTNET_VERSION: '8.0.x'
+  PROJECT_FILE: 'TestAgent.csproj'
+  RUNTIME: 'win-x64'
+
+jobs:
+  build:
+    name: Build & Publish
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout kodni olish
+        uses: actions/checkout@v4
+
+      - name: .NET ${{ env.DOTNET_VERSION }} o'rnatish
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Paketlarni tiklash
+        run: dotnet restore ${{ env.PROJECT_FILE }}
+
+      - name: Loyihani build qilish
+        run: dotnet build ${{ env.PROJECT_FILE }} -c Release --no-restore
+
+      - name: Windows uchun publish qilish (single .exe)
+        run: >
+          dotnet publish ${{ env.PROJECT_FILE }}
+          -c Release
+          -r ${{ env.RUNTIME }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:PublishTrimmed=true
+          -p:TrimMode=partial
+          -o publish/
+
+      - name: Artifact sifatida yuklash
+        uses: actions/upload-artifact@v4
+        with:
+          name: TestAgent-windows-x64
+          path: publish/TestAgent.exe
+          retention-days: 30
+
+  release:
+    name: GitHub Release yaratish
+    runs-on: windows-latest
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout kodni olish
+        uses: actions/checkout@v4
+
+      - name: .NET ${{ env.DOTNET_VERSION }} o'rnatish
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: ${{ env.DOTNET_VERSION }}
+
+      - name: Paketlarni tiklash
+        run: dotnet restore ${{ env.PROJECT_FILE }}
+
+      - name: Release uchun publish qilish
+        run: >
+          dotnet publish ${{ env.PROJECT_FILE }}
+          -c Release
+          -r ${{ env.RUNTIME }}
+          --self-contained true
+          -p:PublishSingleFile=true
+          -p:PublishTrimmed=true
+          -p:TrimMode=partial
+          -o publish/
+
+      - name: GitHub Release yaratish
+        uses: softprops/action-gh-release@v2
+        with:
+          name: TestAgent ${{ github.ref_name }}
+          body: |
+            ## TestAgent ${{ github.ref_name }}
+
+            ### O'rnatish
+            1. `TestAgent.exe` ni yuklab oling
+            2. Dasturni ishga tushiring
+            3. Chrome ochiladi — test sahifasiga o'ting va **Enter** bosing
+
+            ### Talablar
+            - Windows 10/11 (x64)
+            - Google Chrome o'rnatilgan bo'lishi kerak
+          files: publish/TestAgent.exe
+          draft: false
+          prerelease: false
